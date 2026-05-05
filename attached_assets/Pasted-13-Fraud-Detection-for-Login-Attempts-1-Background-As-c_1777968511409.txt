@@ -1,0 +1,48 @@
+13. Fraud Detection for Login Attempts
+1. Background
+As cyber threats evolve, static passwords alone are no longer sufficient to secure user accounts. Attackers use techniques like Brute Force, Credential Stuffing, and Botnets to hijack accounts. A system that blindly accepts correct credentials without analyzing the context of the login (Location, Device, Behavior) leaves the platform vulnerable to data breaches.
+2. Challenge
+Develop an intelligent authentication system that analyzes login attempts in real-time to calculate a Risk Score. The system should differentiate between a legitimate user and a malicious actor based on metadata. If the risk is high, the system must trigger an additional verification step (MFA) or block the attempt entirely.
+3. User Roles & Flow
+End User (The person logging in)
+•       Scenario A (Low Risk): Successfully logged in and redirected to the dashboard.
+•       Scenario B (Medium Risk): Prompted for an OTP due to New Device or Suspicious Location.
+•       Scenario C (High Risk): Account locked temporarily; user receives a security alert.
+Security Analyst (Admin)
+•       Live Threat Map: Views real-time map of login attempts.
+•       Incident Log: Detailed list of flagged attempts with reasons.
+•       Rule Configuration: Sets thresholds for blocking IPs and flagging suspicious locations.
+4. Core Requirements
+Functional
+•       Metadata Capture: Extract IP address, User-Agent (Device/Browser), and Timestamp from the request.
+•       Geolocation: Resolve IP addresses to physical locations to detect Impossible Travel.
+•       Velocity Checks: Detect rapid-fire login attempts (Brute Force).
+•       Risk Engine: A logic layer that assigns a score (0-100): 0-30 Safe, 31-70 Warning (OTP), 71-100 Critical (Block).
+•       Notification: Email the user immediately upon detecting a suspicious successful login.
+5. Technical Hints
+•       Frontend: HTML/JS or React for the login interface.
+•       Backend: Java (Spring Boot) — Recommended. Spring Security for authentication, Spring Boot Actuator + custom filter chain for metadata capture, Redis (via Spring Data Redis) for rate-limiting and velocity checks, Spring Mail for security alert emails. Can integrate a simple rule-based risk engine in the service layer.
+•       ML/AI (Optional): Python-based microservice using Scikit-learn (Isolation Forest) can be called from Spring Boot via REST.
+•       APIs: ipinfo.io or MaxMind for Geolocation; UAParser for device fingerprinting.
+6. Hackathon Deliverables
+•       Normal Flow: Login works instantly for a known device.
+•       Attack Simulation: Use a VPN to simulate a login from a different country → System forces OTP.
+•       Brute Force Simulation: Rapidly entering wrong passwords → System locks the IP.
+•       Admin Dashboard: Visual representation of traffic (Safe vs. Suspicious).
+7. Judging Criteria
+Category
+Weight
+Detection Logic (Accuracy of the Risk Engine)
+30%
+Dashboard/Visualization (Clarity of threat data)
+20%
+Response Mechanism (Effective MFA/Blocking)
+20%
+Performance (Speed of analysis)
+15%
+Innovation (Use of ML or unique fingerprinting)
+15%
+
+ 
+8. Outcome
+A proactive security layer that goes beyond simple password matching, utilizing behavioral context to stop hackers at the gate while ensuring a smooth experience for genuine users

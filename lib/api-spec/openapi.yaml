@@ -3,20 +3,24 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Fraud Detection API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: admin
+    description: Admin/security analyst operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +28,220 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Attempt login with fraud detection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login result with risk assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+
+  /auth/verify-otp:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify OTP for medium-risk logins
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpVerifyRequest"
+      responses:
+        "200":
+          description: OTP verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current session user
+      responses:
+        "200":
+          description: Current user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSession"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current session
+      responses:
+        "200":
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get dashboard stats overview
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/incidents:
+    get:
+      operationId: getIncidents
+      tags: [admin]
+      summary: Get list of flagged/blocked login attempts
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: riskLevel
+          in: query
+          schema:
+            type: string
+            enum: [safe, warning, critical]
+      responses:
+        "200":
+          description: Paginated incidents list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentListResponse"
+
+  /admin/threat-map:
+    get:
+      operationId: getThreatMap
+      tags: [admin]
+      summary: Get geographic data for threat map visualization
+      responses:
+        "200":
+          description: Threat map data points
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ThreatMapResponse"
+
+  /admin/rules:
+    get:
+      operationId: getRules
+      tags: [admin]
+      summary: Get current fraud detection rule configuration
+      responses:
+        "200":
+          description: Rule configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuleConfig"
+    put:
+      operationId: updateRules
+      tags: [admin]
+      summary: Update fraud detection rule configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RuleConfig"
+      responses:
+        "200":
+          description: Updated rule configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuleConfig"
+
+  /admin/blocked-ips:
+    get:
+      operationId: getBlockedIps
+      tags: [admin]
+      summary: Get list of currently blocked IPs
+      responses:
+        "200":
+          description: Blocked IPs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockedIpsResponse"
+
+  /admin/unblock-ip:
+    post:
+      operationId: unblockIp
+      tags: [admin]
+      summary: Unblock a specific IP address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnblockIpRequest"
+      responses:
+        "200":
+          description: IP unblocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/simulate:
+    post:
+      operationId: simulateAttack
+      tags: [admin]
+      summary: Simulate an attack scenario for demo/testing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulateRequest"
+      responses:
+        "200":
+          description: Simulation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulateResponse"
+
+  /admin/activity-feed:
+    get:
+      operationId: getActivityFeed
+      tags: [admin]
+      summary: Get recent login activity feed (last 50 events)
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityFeedResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +249,384 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required: [username, password]
+
+    OtpVerifyRequest:
+      type: object
+      properties:
+        sessionToken:
+          type: string
+        otp:
+          type: string
+      required: [sessionToken, otp]
+
+    LoginResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [success, otp_required, blocked]
+        riskScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        riskLevel:
+          type: string
+          enum: [safe, warning, critical]
+        riskFactors:
+          type: array
+          items:
+            type: string
+        sessionToken:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserSession"
+        message:
+          type: string
+        blockedUntil:
+          type: string
+          format: date-time
+      required: [status, riskScore, riskLevel, riskFactors, message]
+
+    UserSession:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        lastLogin:
+          type: string
+          format: date-time
+      required: [id, username, email, role]
+
+    AdminStats:
+      type: object
+      properties:
+        totalAttempts:
+          type: integer
+        safeAttempts:
+          type: integer
+        warningAttempts:
+          type: integer
+        criticalAttempts:
+          type: integer
+        blockedIps:
+          type: integer
+        activeOtpChallenges:
+          type: integer
+        topThreatCountries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CountryStat"
+        hourlyTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/HourlyTrendPoint"
+        riskDistribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskDistributionPoint"
+      required:
+        [
+          totalAttempts,
+          safeAttempts,
+          warningAttempts,
+          criticalAttempts,
+          blockedIps,
+          activeOtpChallenges,
+          topThreatCountries,
+          hourlyTrend,
+          riskDistribution,
+        ]
+
+    CountryStat:
+      type: object
+      properties:
+        country:
+          type: string
+        countryCode:
+          type: string
+        count:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [safe, warning, critical]
+      required: [country, countryCode, count, riskLevel]
+
+    HourlyTrendPoint:
+      type: object
+      properties:
+        hour:
+          type: string
+        safe:
+          type: integer
+        warning:
+          type: integer
+        critical:
+          type: integer
+      required: [hour, safe, warning, critical]
+
+    RiskDistributionPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: integer
+        color:
+          type: string
+      required: [label, value, color]
+
+    Incident:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        ip:
+          type: string
+        country:
+          type: string
+        countryCode:
+          type: string
+        city:
+          type: string
+        device:
+          type: string
+        browser:
+          type: string
+        riskScore:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [safe, warning, critical]
+        riskFactors:
+          type: array
+          items:
+            type: string
+        outcome:
+          type: string
+          enum: [allowed, otp_challenged, blocked]
+        timestamp:
+          type: string
+          format: date-time
+        latitude:
+          type: number
+        longitude:
+          type: number
+      required:
+        [
+          id,
+          username,
+          ip,
+          country,
+          countryCode,
+          city,
+          device,
+          browser,
+          riskScore,
+          riskLevel,
+          riskFactors,
+          outcome,
+          timestamp,
+          latitude,
+          longitude,
+        ]
+
+    IncidentListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Incident"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [data, total, page, limit]
+
+    ThreatMapPoint:
+      type: object
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        country:
+          type: string
+        city:
+          type: string
+        count:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [safe, warning, critical]
+      required: [lat, lng, country, city, count, riskLevel]
+
+    ThreatMapResponse:
+      type: object
+      properties:
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/ThreatMapPoint"
+      required: [points]
+
+    RuleConfig:
+      type: object
+      properties:
+        bruteForceThreshold:
+          type: integer
+          description: Max failed attempts before blocking
+        bruteForceWindowSeconds:
+          type: integer
+          description: Time window for brute force check in seconds
+        blockDurationMinutes:
+          type: integer
+          description: How long to block an IP in minutes
+        newDeviceScoreIncrease:
+          type: integer
+          description: Risk score added for new/unknown device
+        newLocationScoreIncrease:
+          type: integer
+          description: Risk score added for new/unknown location
+        impossibleTravelScoreIncrease:
+          type: integer
+          description: Risk score added for impossible travel detection
+        velocityScoreIncrease:
+          type: integer
+          description: Risk score added per excess rapid attempt
+        warningThreshold:
+          type: integer
+          description: Score above which OTP is required (31-70)
+        criticalThreshold:
+          type: integer
+          description: Score above which login is blocked (71-100)
+      required:
+        [
+          bruteForceThreshold,
+          bruteForceWindowSeconds,
+          blockDurationMinutes,
+          newDeviceScoreIncrease,
+          newLocationScoreIncrease,
+          impossibleTravelScoreIncrease,
+          velocityScoreIncrease,
+          warningThreshold,
+          criticalThreshold,
+        ]
+
+    BlockedIp:
+      type: object
+      properties:
+        ip:
+          type: string
+        blockedAt:
+          type: string
+          format: date-time
+        unblockAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+        attemptCount:
+          type: integer
+      required: [ip, blockedAt, unblockAt, reason, attemptCount]
+
+    BlockedIpsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/BlockedIp"
+        total:
+          type: integer
+      required: [data, total]
+
+    UnblockIpRequest:
+      type: object
+      properties:
+        ip:
+          type: string
+      required: [ip]
+
+    SimulateRequest:
+      type: object
+      properties:
+        scenario:
+          type: string
+          enum: [brute_force, new_location, impossible_travel, botnet]
+        targetUsername:
+          type: string
+      required: [scenario, targetUsername]
+
+    SimulateResponse:
+      type: object
+      properties:
+        scenario:
+          type: string
+        attemptsGenerated:
+          type: integer
+        outcome:
+          type: string
+        details:
+          type: string
+      required: [scenario, attemptsGenerated, outcome, details]
+
+    ActivityEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [login_safe, login_otp, login_blocked, ip_blocked, ip_unblocked, simulation]
+        username:
+          type: string
+        ip:
+          type: string
+        country:
+          type: string
+        riskScore:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+        message:
+          type: string
+      required: [id, type, username, ip, country, riskScore, timestamp, message]
+
+    ActivityFeedResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityEvent"
+      required: [events]
